@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SteamFocus — Suivi PC & Steam Deck</title>
+    <meta name="theme-color" content="#171a21">
+    <meta name="description" content="Application de suivi de backlog Steam (PC & Steam Deck) et de chasse aux succès à 100%.">
+
+    <!-- Icône SVG personnalisée (Favicon & Apple Touch Icon) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23171a21'/%3E%3Ccircle cx='64' cy='64' r='44' fill='none' stroke='%2366c0f4' stroke-width='8'/%3E%3Ccircle cx='64' cy='64' r='24' fill='none' stroke='%23a4d007' stroke-width='6' stroke-dasharray='110 45'/%3E%3Cpath d='M52 64l9 9 18-20' fill='none' stroke='%23ffffff' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23171a21'/%3E%3Ccircle cx='64' cy='64' r='44' fill='none' stroke='%2366c0f4' stroke-width='8'/%3E%3Ccircle cx='64' cy='64' r='24' fill='none' stroke='%23a4d007' stroke-width='6' stroke-dasharray='110 45'/%3E%3Cpath d='M52 64l9 9 18-20' fill='none' stroke='%23ffffff' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+    <!-- Manifeste Web App (PWA) intégré pour installation Chrome -->
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22SteamFocus%22%2C%22short_name%22%3A%22SteamFocus%22%2C%22description%22%3A%22Suivi%20de%20jeux%20prioritaires%20PC%20%26%20Steam%20Deck%20et%20chasse%20aux%20succ%C3%A8s%20100%25%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%231b2838%22%2C%22theme_color%22%3A%22%23171a21%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%200%20128%20128%27%253E%253Crect%2520width%3D%27128%27%2520height%3D%27128%27%2520rx%3D%2728%27%2520fill%3D%27%2523171a21%27%2F%253E%253Ccircle%2520cx%3D%2764%27%2520cy%3D%2764%27%2520r%3D%2744%27%2520fill%3D%27none%27%2520stroke%3D%27%252366c0f4%27%2520stroke-width%3D%278%27%2F%253E%253Cpath%2520d%3D%27M52%252064l9%25209%252018-20%27%2520fill%3D%27none%27%2520stroke%3D%27%2523ffffff%27%2520stroke-width%3D%278%27%2520stroke-linecap%3D%27round%27%2520stroke-linejoin%3D%27round%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+
+    <!-- Tailwind CSS, Lucide Icons & Font Inter -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        steam: {
+                            darkest: '#171a21',
+                            bg: '#1b2838',
+                            card: '#202e40',
+                            hover: '#2a475e',
+                            border: '#32465e',
+                            text: '#c7d5e0',
+                            muted: '#8f98a0',
+                            accent: 'var(--accent-color)',
+                            gold: '#e5b84b',
+                            success: '#a4d007'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --accent-color: #66c0f4;
+        }
+        body {
+            background-color: #1b2838;
+            background-image: radial-gradient(circle at top center, #2a475e 0%, #1b2838 50%, #171a21 100%);
+            color: #c7d5e0;
+            min-height: 100vh;
+        }
+        .accent-bg { background-color: var(--accent-color); }
+        .accent-text { color: var(--accent-color); }
+        .accent-border { border-color: var(--accent-color); }
+        .accent-ring:focus { outline: none; box-shadow: 0 0 0 2px var(--accent-color); }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #171a21; }
+        ::-webkit-scrollbar-thumb { background: #32465e; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #466180; }
+
+        .card-hover {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 26px -6px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-sky-500/30 selection:text-white">
+
+    <!-- En-tête principal -->
+    <header class="sticky top-0 z-30 bg-steam-darkest/95 backdrop-blur-md border-b border-steam-border/60 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <!-- Logo -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-steam-card border border-steam-border flex items-center justify-center shadow-inner">
+                            <svg class="w-6 h-6" viewBox="0 0 128 128" fill="none">
+                                <circle cx="64" cy="64" r="44" stroke="var(--accent-color)" stroke-width="10"/>
+                                <circle cx="64" cy="64" r="24" stroke="#a4d007" stroke-width="8" stroke-dasharray="110 45"/>
+                                <path d="M52 64l9 9 18-20" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-extrabold tracking-tight text-white">Steam<span class="accent-text">Focus</span></h1>
+                            <p class="text-[11px] text-steam-muted leading-tight">Priorités PC & Steam Deck • Chasse 100 %</p>
+                        </div>
+                    </div>
+
+                    <button onclick="openGameModal()" class="lg:hidden accent-bg text-steam-darkest font-bold px-3 py-2 rounded-xl text-sm flex items-center gap-1.5 shadow-md active:scale-95 transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        Ajouter
+                    </button>
+                </div>
+
+                <!-- Navigation -->
+                <nav class="flex items-center gap-1 bg-steam-bg/80 p-1 rounded-xl border border-steam-border/50 overflow-x-auto">
+                    <button data-tab="priority" onclick="switchTab('priority')" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                        <i data-lucide="zap" class="w-4 h-4"></i>
+                        Prioritaires
+                        <span id="nav-badge-pc" class="text-[11px] px-1.5 py-0.5 rounded-md bg-black/30" title="PC">PC 0/5</span>
+                        <span id="nav-badge-deck" class="text-[11px] px-1.5 py-0.5 rounded-md bg-black/30" title="Steam Deck">Deck 0/5</span>
+                    </button>
+                    <button data-tab="backlog" onclick="switchTab('backlog')" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                        Backlog
+                    </button>
+                    <button data-tab="completed" onclick="switchTab('completed')" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                        <i data-lucide="trophy" class="w-4 h-4"></i>
+                        Hall of Fame
+                    </button>
+                    <button data-tab="settings" onclick="switchTab('settings')" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                        <i data-lucide="settings" class="w-4 h-4"></i>
+                        Paramètres
+                    </button>
+                </nav>
+
+                <!-- Bouton Ajouter Desktop -->
+                <button onclick="openGameModal()" class="hidden lg:flex accent-bg text-steam-darkest font-bold px-4 py-2 rounded-xl text-sm items-center gap-2 shadow-md hover:brightness-110 active:scale-95 transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    Nouveau jeu
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-20">
+        <div id="app-content"></div>
+    </main>
+
+    <!-- Modale Ajout / Édition -->
+    <div id="game-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-steam-card border border-steam-border rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden my-auto">
+            <div class="flex items-center justify-between px-5 py-4 bg-steam-darkest/80 border-b border-steam-border">
+                <h2 id="modal-title" class="text-lg font-bold text-white">Ajouter un jeu</h2>
+                <button onclick="closeGameModal()" class="text-steam-muted hover:text-white p-1 rounded-lg hover:bg-white/10 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="game-form" onsubmit="saveGame(event)" class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="game-id">
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-steam-muted mb-1.5">Titre du jeu *</label>
+                    <input type="text" id="game-title" required placeholder="Ex: Hades II, Hollow Knight, Cyberpunk 2077..." class="w-full bg-steam-darkest border border-steam-border rounded-xl px-3.5 py-2.5 text-white placeholder-steam-muted/60 accent-ring text-sm">
+                </div>
+
+                <!-- Plateformes (PC / Steam Deck) -->
+                <div class="bg-steam-darkest/40 p-3.5 rounded-xl border border-steam-border/50 space-y-2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-steam-muted">Plateformes compatibles (Synchronisation auto)</label>
+                    <div class="flex flex-wrap gap-3">
+                        <label class="flex items-center gap-2 cursor-pointer bg-steam-card border border-steam-border hover:border-sky-400/60 px-3.5 py-2 rounded-xl transition">
+                            <input type="checkbox" id="game-platform-pc" checked class="w-4 h-4 rounded accent-sky-400">
+                            <i data-lucide="monitor" class="w-4 h-4 text-sky-400"></i>
+                            <span class="text-sm font-semibold text-white">Steam PC</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer bg-steam-card border border-steam-border hover:border-emerald-400/60 px-3.5 py-2 rounded-xl transition">
+                            <input type="checkbox" id="game-platform-deck" class="w-4 h-4 rounded accent-emerald-400">
+                            <i data-lucide="gamepad-2" class="w-4 h-4 text-emerald-400"></i>
+                            <span class="text-sm font-semibold text-white">Steam Deck</span>
+                        </label>
+                    </div>
+                    <p class="text-[11px] text-steam-muted">Si les deux sont cochées et le jeu est en « Prioritaire », il apparaîtra et se synchronisera automatiquement dans les deux listes.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-steam-muted mb-1.5">Statut / Catégorie</label>
+                        <select id="game-category" class="w-full bg-steam-darkest border border-steam-border rounded-xl px-3.5 py-2.5 text-white accent-ring text-sm"></select>
+                    </div>
+                    <div class="flex items-end pb-0.5">
+                        <label class="flex items-center gap-2.5 cursor-pointer bg-steam-darkest/60 border border-steam-border rounded-xl px-3.5 py-2.5 w-full hover:border-steam-muted transition">
+                            <input type="checkbox" id="game-no-achievements" onchange="toggleAchievementFields()" class="w-4 h-4 rounded accent-sky-400">
+                            <span class="text-sm font-medium text-steam-text">Jeu sans suivi de succès</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Succès -->
+                <div id="achievement-fields" class="grid grid-cols-2 gap-4 bg-steam-darkest/40 p-3.5 rounded-xl border border-steam-border/50">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-steam-muted mb-1.5">Succès débloqués</label>
+                        <input type="number" id="game-ach-done" min="0" value="0" class="w-full bg-steam-darkest border border-steam-border rounded-xl px-3.5 py-2 text-white accent-ring text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-steam-muted mb-1.5">Total des succès</label>
+                        <input type="number" id="game-ach-total" min="1" value="30" class="w-full bg-steam-darkest border border-steam-border rounded-xl px-3.5 py-2 text-white accent-ring text-sm">
+                    </div>
+                </div>
+
+                <!-- Temps de jeu -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-steam-muted mb-1.5">Temps : Heures</label>
+                        <input type="number" id="game-hours" min="0" value="0" class="w-full bg-steam-darkest border border-steam-border rounded-xl px-3.5 py-2 text-white accent-ring text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-steam-muted mb-1.5">Temps : Minutes</label>
+                        <input type="number" id="game-minutes" min="0" max="59" value="0" class="w-full bg-steam-darkest border border-steam-border rounded-xl px-3.5 py-2 text-white accent-ring text-sm">
+                    </div>
+                </div>
+
+                <!-- Image -->
+                <div class="space-y-2 bg-steam-darkest/40 p-3.5 rounded-xl border border-steam-border/50">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-steam-muted">Jaquette / Image du jeu (Optionnel)</label>
+                    <input type="url" id="game-image-url" oninput="previewModalImage()" placeholder="Coller une URL d'image (https://...)" class="w-full bg-steam-darkest border border-steam-border rounded-xl px-3.5 py-2 text-white placeholder-steam-muted/60 accent-ring text-sm">
+                    <div class="flex items-center gap-3">
+                        <label class="cursor-pointer text-xs font-semibold px-3 py-1.5 rounded-lg bg-steam-hover hover:bg-steam-border text-white transition flex items-center gap-1.5">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                            Importer une image locale
+                            <input type="file" id="game-image-file" accept="image/*" onchange="handleLocalImageUpload(event)" class="hidden">
+                        </label>
+                        <button type="button" onclick="clearModalImage()" class="text-xs text-rose-400 hover:text-rose-300">Retirer l'image</button>
+                    </div>
+                    <div id="modal-image-preview-wrap" class="hidden mt-2 relative rounded-lg overflow-hidden h-28 bg-steam-darkest border border-steam-border">
+                        <img id="modal-image-preview" src="" alt="Aperçu" class="w-full h-full object-cover">
+                    </div>
+                </div>
+
+                <!-- Étiquettes -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-steam-muted mb-1.5">Étiquettes</label>
+                    <div id="modal-tags-container" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- Notes -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-steam-muted mb-1.5">Notes / Objectifs en cours</label>
+                    <textarea id="game-notes" rows="2" placeholder="Ex: Boss optionnel, collectibles restants..." class="w-full bg-steam-darkest border border-steam-border rounded-xl px-3.5 py-2 text-white placeholder-steam-muted/60 accent-ring text-sm resize-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2 border-t border-steam-border/60">
+                    <button type="button" onclick="closeGameModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-steam-muted hover:text-white hover:bg-white/5 transition">Annuler</button>
+                    <button type="submit" class="accent-bg text-steam-darkest font-bold px-5 py-2 rounded-xl text-sm shadow-md hover:brightness-110 transition">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modale Confirmation -->
+    <div id="confirm-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-steam-card border border-steam-border rounded-2xl w-full max-w-sm shadow-2xl p-5 space-y-4">
+            <h3 id="confirm-title" class="text-base font-bold text-white">Confirmation</h3>
+            <p id="confirm-message" class="text-sm text-steam-text"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-steam-muted hover:text-white hover:bg-white/5 transition">Annuler</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-500 hover:bg-rose-600 text-white transition">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[70] pointer-events-none opacity-0 translate-y-4 transition-all duration-300 bg-steam-darkest border border-steam-border text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-medium max-w-xs">
+        <span id="toast-dot" class="w-2.5 h-2.5 rounded-full accent-bg shrink-0"></span>
+        <span id="toast-message"></span>
+    </div>
+
+    <script>
+        // ============================================================
+        // ÉTAT & DONNÉES PAR DÉFAUT
+        // ============================================================
+        const STORAGE_KEY = 'steamfocus_data_v2';
+
+        const DEFAULT_DATA = {
+            settings: {
+                maxPriorityPC: 5,
+                maxPriorityDeck: 5,
+                accentColor: '#66c0f4',
+                prioritySort: 'default' // 'default' | 'remaining' | 'recent'
+            },
+            categories: [
+                { id: 'cat_rotation', name: 'Rotation' },
+                { id: 'cat_easy', name: 'Facile à finir' },
+                { id: 'cat_multi', name: 'Jeux confort / Multi' },
+                { id: 'cat_paused', name: 'En pause / Abandonné' }
+            ],
+            tags: [
+                { id: 'tag_rpg', name: 'RPG', color: '#8b5cf6' },
+                { id: 'tag_indie', name: 'Indé', color: '#10b981' },
+                { id: 'tag_action', name: 'Action', color: '#f43f5e' },
+                { id: 'tag_chill', name: 'Détente', color: '#38bdf8' },
+                { id: 'tag_coop', name: 'Co-op', color: '#f59e0b' }
+            ],
+            games: [
+                {
+                    id: 'demo_hades2',
+                    title: 'Hades II',
+                    status: 'priority',
+                    platforms: ['pc', 'deck'], // Synchronisé PC + Steam Deck !
+                    categoryId: 'cat_rotation',
+                    image: '',
+                    noAchievements: false,
+                    achDone: 18,
+                    achTotal: 40,
+                    playtimeMinutes: 1470, // 24h 30m
+                    tags: ['tag_indie', 'tag_action'],
+                    notes: 'En cours sur PC le soir et sur Steam Deck dans le canapé. Toute modif est synchronisée !',
+                    lastPlayed: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString()
+                },
+                {
+                    id: 'demo_elden',
+                    title: 'Elden Ring',
+                    status: 'priority',
+                    platforms: ['pc'],
+                    categoryId: 'cat_rotation',
+                    image: '',
+                    noAchievements: false,
+                    achDone: 28,
+                    achTotal: 42,
+                    playtimeMinutes: 3440, // 57h 20m
+                    tags: ['tag_rpg', 'tag_action'],
+                    notes: 'Quête de Ranni presque bouclée. Il reste les fins alternatives.',
+                    lastPlayed: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString()
+                },
+                {
+                    id: 'demo_balatro',
+                    title: 'Balatro',
+                    status: 'priority',
+                    platforms: ['deck'],
+                    categoryId: 'cat_easy',
+                    image: '',
+                    noAchievements: false,
+                    achDone: 12,
+                    achTotal: 31,
+                    playtimeMinutes: 990, // 16h 30m
+                    tags: ['tag_indie', 'tag_chill'],
+                    notes: 'Parfait sur Steam Deck avant de dormir.',
+                    lastPlayed: new Date(Date.now() - 1000 * 60 * 60 * 24 * 1).toISOString()
+                },
+                {
+                    id: 'demo_rocket',
+                    title: 'Rocket League',
+                    status: 'priority',
+                    platforms: ['pc'],
+                    categoryId: 'cat_multi',
+                    image: '',
+                    noAchievements: true,
+                    achDone: 0,
+                    achTotal: 0,
+                    playtimeMinutes: 8400, // 140h
+                    tags: ['tag_coop', 'tag_chill'],
+                    notes: 'Sessions détente avec les potes.',
+                    lastPlayed: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3).toISOString()
+                },
+                {
+                    id: 'demo_shorthike',
+                    title: 'A Short Hike',
+                    status: 'backlog',
+                    platforms: ['deck'],
+                    categoryId: 'cat_easy',
+                    image: '',
+                    noAchievements: false,
+                    achDone: 0,
+                    achTotal: 12,
+                    playtimeMinutes: 0,
+                    tags: ['tag_indie', 'tag_chill'],
+                    notes: 'Idéal pour un 100% rapide sur un week-end.',
+                    lastPlayed: null
+                },
+                {
+                    id: 'demo_hades1',
+                    title: 'Hades',
+                    status: 'completed',
+                    platforms: ['pc', 'deck'],
+                    categoryId: 'cat_rotation',
+                    image: '',
+                    noAchievements: false,
+                    achDone: 49,
+                    achTotal: 49,
+                    playtimeMinutes: 5130, // 85h 30m
+                    tags: ['tag_indie', 'tag_action'],
+                    notes: '100% terminé ! Un chef-d’œuvre.',
+                    lastPlayed: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString()
+                }
+            ]
+        };
+
+        let appData = loadData();
+        let activeTab = 'priority';
+        let priorityFilter = 'all'; // 'all' | 'pc' | 'deck'
+        let backlogFilterCat = 'all';
+        let uploadedImageDataUrl = '';
+        let openTimeEditorKey = null; // ex: "pc_demo_hades2"
+
+        // ============================================================
+        // PERSISTANCE
+        // ============================================================
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+                const parsed = JSON.parse(raw);
+                return {
+                    settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) },
+                    categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : DEFAULT_DATA.categories,
+                    tags: Array.isArray(parsed.tags) ? parsed.tags : DEFAULT_DATA.tags,
+                    games: Array.isArray(parsed.games) ? parsed.games.map(g => ({
+                        ...g,
+                        platforms: Array.isArray(g.platforms) && g.platforms.length ? g.platforms : ['pc']
+                    })) : []
+                };
+            } catch (e) {
+                console.error('Erreur chargement localStorage:', e);
+                return JSON.parse(JSON.stringify(DEFAULT_DATA));
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                showToast('Espace de stockage plein (images locales trop lourdes).', true);
+            }
+            applyTheme();
+            updateNavBadges();
+        }
+
+        function applyTheme() {
+            document.documentElement.style.setProperty('--accent-color', appData.settings.accentColor || '#66c0f4');
+        }
+
+        function updateNavBadges() {
+            const pcCount = appData.games.filter(g => g.status === 'priority' && g.platforms.includes('pc')).length;
+            const deckCount = appData.games.filter(g => g.status === 'priority' && g.platforms.includes('deck')).length;
+            const maxPC = appData.settings.maxPriorityPC || 5;
+            const maxDeck = appData.settings.maxPriorityDeck || 5;
+
+            const badgePC = document.getElementById('nav-badge-pc');
+            const badgeDeck = document.getElementById('nav-badge-deck');
+
+            if (badgePC) {
+                badgePC.textContent = `PC ${pcCount}/${maxPC}`;
+                badgePC.className = `text-[11px] px-1.5 py-0.5 rounded-md font-bold ${pcCount > maxPC ? 'bg-rose-500/30 text-rose-300' : pcCount === maxPC ? 'bg-amber-500/30 text-amber-300' : 'bg-black/30 text-sky-200'}`;
+            }
+            if (badgeDeck) {
+                badgeDeck.textContent = `Deck ${deckCount}/${maxDeck}`;
+                badgeDeck.className = `text-[11px] px-1.5 py-0.5 rounded-md font-bold ${deckCount > maxDeck ? 'bg-rose-500/30 text-rose-300' : deckCount === maxDeck ? 'bg-amber-500/30 text-amber-300' : 'bg-black/30 text-emerald-200'}`;
+            }
+        }
+
+        // ============================================================
+        // UTILITAIRES (TEMPS, DATES, TOAST, MODALES)
+        // ============================================================
+        function formatPlaytime(totalMinutes) {
+            const mins = Math.max(0, parseInt(totalMinutes) || 0);
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            if (h === 0) return `${m} min`;
+            if (m === 0) return `${h} h`;
+            return `${h} h ${String(m).padStart(2, '0')} min`;
+        }
+
+        /**
+         * Analyse une saisie libre du temps de jeu :
+         * - "18.7" ou "18,7" -> 18.7 heures (converties en minutes)
+         * - "18h40" ou "18h" -> 18h40
+         * - "45m" -> 45 minutes
+         */
+        function parsePlaytimeInput(str) {
+            if (!str) return null;
+            const s = str.toString().trim().toLowerCase().replace(',', '.');
+            if (!s) return null;
+
+            // Format "18h40" ou "18 h 40"
+            const hmMatch = s.match(/^(\d+)\s*h\s*(\d{0,2})$/);
+            if (hmMatch) {
+                const h = parseInt(hmMatch[1]) || 0;
+                const m = parseInt(hmMatch[2]) || 0;
+                return Math.max(0, h * 60 + m);
+            }
+
+            // Format "45m" ou "45 min"
+            const mMatch = s.match(/^(\d+)\s*m(in)?$/);
+            if (mMatch) {
+                return Math.max(0, parseInt(mMatch[1]) || 0);
+            }
+
+            // Format décimal en heures (ex: "18.5" ou "24")
+            const num = parseFloat(s);
+            if (!isNaN(num) && num >= 0) {
+                return Math.round(num * 60);
+            }
+            return null;
+        }
+
+        function formatLastPlayed(iso) {
+            if (!iso) return 'Jamais lancé';
+            const diffMs = Date.now() - new Date(iso).getTime();
+            const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            if (diffDays <= 0) return "Aujourd'hui";
+            if (diffDays === 1) return 'Hier';
+            return `Il y a ${diffDays} jours`;
+        }
+
+        function generateId(prefix = 'id') {
+            return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            const dot = document.getElementById('toast-dot');
+            document.getElementById('toast-message').textContent = msg;
+            dot.className = isError ? 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0' : 'w-2.5 h-2.5 rounded-full accent-bg shrink-0';
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+
+        function openConfirmModal(title, message, onConfirm, confirmLabel = 'Confirmer') {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const okBtn = document.getElementById('confirm-ok-btn');
+            okBtn.textContent = confirmLabel;
+            okBtn.onclick = () => {
+                closeConfirmModal();
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ============================================================
+        // NAVIGATION
+        // ============================================================
+        function switchTab(tab) {
+            activeTab = tab;
+            openTimeEditorKey = null;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === tab;
+                btn.classList.toggle('accent-bg', isActive);
+                btn.classList.toggle('text-steam-darkest', isActive);
+                btn.classList.toggle('text-steam-muted', !isActive);
+                btn.classList.toggle('hover:text-white', !isActive);
+            });
+            render();
+        }
+
+        // ============================================================
+        // RENDU DES CARTES DE JEU
+        // ============================================================
+        function renderGameCard(game, contextKey = 'default') {
+            const cardKey = `${contextKey}_${game.id}`;
+            const cat = appData.categories.find(c => c.id === game.categoryId);
+            const hasAch = !game.noAchievements;
+            const achTotal = Math.max(1, game.achTotal || 1);
+            const achDone = Math.min(achTotal, Math.max(0, game.achDone || 0));
+            const pct = Math.round((achDone / achTotal) * 100);
+            const remaining = Math.max(0, achTotal - achDone);
+            const is100 = hasAch && achDone >= achTotal;
+            const isSynced = game.platforms.includes('pc') && game.platforms.includes('deck');
+            const isEditingTime = openTimeEditorKey === cardKey;
+
+            // Bannière visuelle avec fallback
+            const bannerHtml = game.image
+                ? `<img src="${escapeHtml(game.image)}" alt="${escapeHtml(game.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                   <div style="display:none" class="w-full h-full bg-gradient-to-br from-steam-darkest via-steam-bg to-steam-hover items-center justify-center p-4 text-center">
+                       <span class="text-white/25 font-black text-xl tracking-wider uppercase line-clamp-2">${escapeHtml(game.title)}</span>
+                   </div>`
+                : `<div class="w-full h-full bg-gradient-to-br from-steam-darkest via-[#24384f] to-steam-hover flex items-center justify-center p-4 text-center">
+                       <span class="text-white/25 font-black text-xl tracking-wider uppercase line-clamp-2">${escapeHtml(game.title)}</span>
+                   </div>`;
+
+            // Badges plateformes & Sync
+            const platformBadges = `
+                <div class="flex flex-wrap gap-1.5">
+                    ${isSynced
+                        ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-gradient-to-r from-sky-500/80 to-emerald-500/80 text-white shadow border border-white/20 backdrop-blur-sm">
+                               <i data-lucide="refresh-cw" class="w-3 h-3"></i> Sync PC + Deck
+                           </span>`
+                        : game.platforms.includes('pc')
+                            ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-200 border border-sky-400/40 backdrop-blur-sm">
+                                   <i data-lucide="monitor" class="w-3 h-3"></i> PC
+                               </span>`
+                            : `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/40 backdrop-blur-sm">
+                                   <i data-lucide="gamepad-2" class="w-3 h-3"></i> Deck
+                               </span>`
+                    }
+                    ${cat && game.status === 'backlog' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-sm text-white border border-white/15">${escapeHtml(cat.name)}</span>` : ''}
+                    ${is100 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-steam-gold text-steam-darkest shadow">100 %</span>` : ''}
+                </div>
+            `;
+
+            // Étiquettes
+            const tagsHtml = (game.tags || []).map(tagId => {
+                const t = appData.tags.find(x => x.id === tagId);
+                if (!t) return '';
+                return `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border" style="background-color:${t.color}22; color:${t.color}; border-color:${t.color}55">${escapeHtml(t.name)}</span>`;
+            }).join('');
+
+            // Bloc succès
+            let achievementHtml = '';
+            if (game.noAchievements) {
+                achievementHtml = `
+                    <div class="bg-steam-darkest/50 border border-steam-border/50 rounded-xl px-3 py-2.5 flex items-center justify-between">
+                        <span class="text-xs font-medium text-steam-muted flex items-center gap-1.5">
+                            <i data-lucide="smile" class="w-4 h-4 accent-text"></i>
+                            Jeu sans suivi de succès
+                        </span>
+                    </div>
+                `;
+            } else {
+                achievementHtml = `
+                    <div class="bg-steam-darkest/50 border ${is100 ? 'border-steam-gold/60' : 'border-steam-border/50'} rounded-xl p-3 space-y-2">
+                        <div class="flex items-center justify-between text-xs gap-2">
+                            <span class="font-semibold ${is100 ? 'text-steam-gold' : 'text-white'}">
+                                ${is100 ? '🏆 100 % Terminé !' : `${achDone} / ${achTotal} succès (${pct}%)`}
+                            </span>
+                            <span class="font-bold px-2 py-0.5 rounded-md whitespace-nowrap ${is100 ? 'bg-steam-gold/20 text-steam-gold' : remaining <= 3 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-steam-muted'}">
+                                ${is100 ? 'Maîtrisé' : `Plus que ${remaining} !`}
+                            </span>
+                        </div>
+                        <div class="w-full h-2 bg-steam-darkest rounded-full overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-300 ${is100 ? 'bg-gradient-to-r from-amber-400 to-yellow-300' : 'accent-bg'}" style="width:${pct}%"></div>
+                        </div>
+                        <div class="flex items-center justify-between pt-0.5">
+                            ${is100 && game.status !== 'completed'
+                                ? `<button onclick="moveGameStatus('${game.id}', 'completed')" class="text-[11px] font-bold text-steam-gold hover:underline flex items-center gap-1">
+                                       <i data-lucide="trophy" class="w-3.5 h-3.5"></i> Envoyer au Hall of Fame
+                                   </button>`
+                                : `<span></span>`
+                            }
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="adjustAchievement('${game.id}', -1)" class="px-2.5 py-1 rounded-lg bg-steam-card hover:bg-steam-hover border border-steam-border text-xs font-bold text-steam-text transition active:scale-95">-1</button>
+                                <button onclick="adjustAchievement('${game.id}', 1)" class="px-2.5 py-1 rounded-lg accent-bg text-steam-darkest text-xs font-bold hover:brightness-110 transition active:scale-95">+1 succès</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Bloc Temps de jeu (Saisie manuelle inline)
+            const currentHoursDecimal = (Math.max(0, game.playtimeMinutes || 0) / 60).toFixed(1).replace(/\.0$/, '');
+            const playtimeHtml = isEditingTime
+                ? `
+                    <form onsubmit="submitInlinePlaytime(event, '${game.id}', '${cardKey}')" class="bg-steam-darkest/75 rounded-xl p-2.5 border border-sky-400/50 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-semibold accent-text">Saisie manuelle du temps</span>
+                            <button type="button" onclick="toggleInlineTimeEditor(null)" class="text-steam-muted hover:text-white text-xs">Annuler</button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" id="inline-time-input-${cardKey}" value="${currentHoursDecimal}" placeholder="Ex: 18.7 ou 18h40" autofocus class="flex-1 min-w-0 bg-steam-card border border-steam-border rounded-lg px-2.5 py-1.5 text-xs text-white accent-ring">
+                            <button type="submit" name="mode" value="set" class="accent-bg text-steam-darkest font-bold px-2.5 py-1.5 rounded-lg text-xs hover:brightness-110 transition" title="Définir le total exact">OK</button>
+                            <button type="submit" name="mode" value="add" class="bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/40 text-emerald-300 font-bold px-2 py-1.5 rounded-lg text-xs transition" title="Ajouter au temps actuel">+</button>
+                        </div>
+                        <p class="text-[10px] text-steam-muted leading-tight">Format : <code class="text-white/80">18.5</code>, <code class="text-white/80">18h30</code> ou <code class="text-white/80">45m</code>. Clique <b>OK</b> pour remplacer ou <b>+</b> pour additionner.</p>
+                    </form>
+                `
+                : `
+                    <div class="flex items-center justify-between bg-steam-darkest/40 rounded-xl px-3 py-2 border border-steam-border/40">
+                        <div>
+                            <span class="text-[10px] uppercase tracking-wider text-steam-muted block">Temps de jeu</span>
+                            <span class="text-sm font-bold text-white">${formatPlaytime(game.playtimeMinutes)}</span>
+                        </div>
+                        <button onclick="toggleInlineTimeEditor('${cardKey}')" class="px-2.5 py-1.5 rounded-lg bg-steam-card hover:bg-steam-hover border border-steam-border text-xs font-semibold text-white transition flex items-center gap-1.5 active:scale-95" title="Modifier manuellement le temps de jeu">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 accent-text"></i>
+                            Modifier
+                        </button>
+                    </div>
+                `;
+
+            // Boutons d'action de statut
+            let moveBtn = '';
+            if (game.status === 'backlog') {
+                moveBtn = `<button onclick="promoteGame('${game.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-xs font-semibold transition">Promouvoir</button>`;
+            } else if (game.status === 'priority') {
+                moveBtn = `<button onclick="moveGameStatus('${game.id}', 'backlog')" class="px-2.5 py-1.5 rounded-lg bg-steam-hover hover:bg-steam-border text-steam-text text-xs font-semibold transition">Backlog</button>`;
+            } else {
+                moveBtn = `<button onclick="moveGameStatus('${game.id}', 'backlog')" class="px-2.5 py-1.5 rounded-lg bg-steam-hover hover:bg-steam-border text-steam-text text-xs font-semibold transition">Réactiver</button>`;
+            }
+
+            const finishBtn = game.status !== 'completed'
+                ? `<button onclick="moveGameStatus('${game.id}', 'completed')" class="p-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 transition" title="Marquer comme terminé">
+                       <i data-lucide="check" class="w-4 h-4"></i>
+                   </button>`
+                : '';
+
+            return `
+                <article class="group bg-steam-card border ${is100 && game.status !== 'backlog' ? 'border-steam-gold/50' : 'border-steam-border'} rounded-2xl overflow-hidden flex flex-col card-hover shadow-lg">
+                    <div class="relative h-36 bg-steam-darkest overflow-hidden">
+                        ${bannerHtml}
+                        <div class="absolute inset-0 bg-gradient-to-t from-steam-card via-transparent to-black/35"></div>
+                        <div class="absolute top-2.5 left-2.5 right-2.5">${platformBadges}</div>
+                        <div class="absolute bottom-2.5 left-3 right-3">
+                            <h3 class="text-lg font-extrabold text-white drop-shadow-md truncate">${escapeHtml(game.title)}</h3>
+                            <p class="text-[11px] text-steam-text/90 drop-shadow flex items-center gap-1">
+                                <i data-lucide="history" class="w-3 h-3"></i>
+                                ${formatLastPlayed(game.lastPlayed)}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 flex-1 flex flex-col gap-3">
+                        ${tagsHtml ? `<div class="flex flex-wrap gap-1.5">${tagsHtml}</div>` : ''}
+                        ${achievementHtml}
+                        ${playtimeHtml}
+
+                        ${game.notes ? `
+                            <details class="group/note bg-steam-darkest/30 rounded-xl border border-steam-border/30 px-3 py-2 text-xs">
+                                <summary class="cursor-pointer font-semibold text-steam-muted hover:text-white list-none flex items-center justify-between">
+                                    <span class="flex items-center gap-1.5"><i data-lucide="sticky-note" class="w-3.5 h-3.5"></i> Bloc-notes</span>
+                                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition group-open/note:rotate-180"></i>
+                                </summary>
+                                <p class="mt-1.5 text-steam-text/90 leading-relaxed whitespace-pre-wrap">${escapeHtml(game.notes)}</p>
+                            </details>
+                        ` : ''}
+
+                        <div class="mt-auto pt-2 border-t border-steam-border/50 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">
+                                ${moveBtn}
+                                ${finishBtn}
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button onclick="openGameModal('${game.id}')" class="p-1.5 rounded-lg text-steam-muted hover:text-white hover:bg-white/10 transition" title="Éditer">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deleteGame('${game.id}')" class="p-1.5 rounded-lg text-steam-muted hover:text-rose-400 hover:bg-rose-500/10 transition" title="Supprimer">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        // ============================================================
+        // RENDU DES VUES (ONGLETS)
+        // ============================================================
+        function render() {
+            const container = document.getElementById('app-content');
+            if (activeTab === 'priority') container.innerHTML = renderPriorityView();
+            else if (activeTab === 'backlog') container.innerHTML = renderBacklogView();
+            else if (activeTab === 'completed') container.innerHTML = renderCompletedView();
+            else if (activeTab === 'settings') container.innerHTML = renderSettingsView();
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function sortGamesList(games) {
+            const sort = appData.settings.prioritySort || 'default';
+            if (sort === 'remaining') {
+                return [...games].sort((a, b) => {
+                    const ra = a.noAchievements ? 9999 : Math.max(0, (a.achTotal || 1) - (a.achDone || 0));
+                    const rb = b.noAchievements ? 9999 : Math.max(0, (b.achTotal || 1) - (b.achDone || 0));
+                    return ra - rb;
+                });
+            }
+            if (sort === 'recent') {
+                return [...games].sort((a, b) => new Date(b.lastPlayed || 0) - new Date(a.lastPlayed || 0));
+            }
+            return games;
+        }
+
+        function renderPriorityView() {
+            const allPriority = appData.games.filter(g => g.status === 'priority');
+            const pcGames = sortGamesList(allPriority.filter(g => g.platforms.includes('pc')));
+            const deckGames = sortGamesList(allPriority.filter(g => g.platforms.includes('deck')));
+            const maxPC = appData.settings.maxPriorityPC || 5;
+            const maxDeck = appData.settings.maxPriorityDeck || 5;
+            const sort = appData.settings.prioritySort || 'default';
+
+            const pcSection = (priorityFilter === 'all' || priorityFilter === 'pc') ? `
+                <section class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-steam-border/70">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-400/30">
+                                <i data-lucide="monitor" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                                    Priorités Steam PC
+                                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${pcGames.length > maxPC ? 'bg-rose-500/20 text-rose-300' : pcGames.length === maxPC ? 'bg-amber-500/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'}">
+                                        ${pcGames.length} / ${maxPC}
+                                    </span>
+                                </h3>
+                                <p class="text-xs text-steam-muted">${pcGames.length >= maxPC ? 'Limite atteinte ! Termine un jeu avant d’en ajouter.' : `${maxPC - pcGames.length} slot(s) PC disponible(s).`}</p>
+                            </div>
+                        </div>
+                    </div>
+                    ${pcGames.length === 0
+                        ? `<div class="text-center py-10 bg-steam-card/30 border border-dashed border-steam-border rounded-2xl text-sm text-steam-muted">Aucun jeu prioritaire sur PC.</div>`
+                        : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">${pcGames.map(g => renderGameCard(g, 'pc')).join('')}</div>`
+                    }
+                </section>
+            ` : '';
+
+            const deckSection = (priorityFilter === 'all' || priorityFilter === 'deck') ? `
+                <section class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-steam-border/70">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-400/30">
+                                <i data-lucide="gamepad-2" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                                    Priorités Steam Deck
+                                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${deckGames.length > maxDeck ? 'bg-rose-500/20 text-rose-300' : deckGames.length === maxDeck ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'}">
+                                        ${deckGames.length} / ${maxDeck}
+                                    </span>
+                                </h3>
+                                <p class="text-xs text-steam-muted">${deckGames.length >= maxDeck ? 'Limite atteinte ! Termine un jeu avant d’en ajouter.' : `${maxDeck - deckGames.length} slot(s) Steam Deck disponible(s).`}</p>
+                            </div>
+                        </div>
+                    </div>
+                    ${deckGames.length === 0
+                        ? `<div class="text-center py-10 bg-steam-card/30 border border-dashed border-steam-border rounded-2xl text-sm text-steam-muted">Aucun jeu prioritaire sur Steam Deck.</div>`
+                        : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">${deckGames.map(g => renderGameCard(g, 'deck')).join('')}</div>`
+                    }
+                </section>
+            ` : '';
+
+            return `
+                <div class="space-y-8">
+                    <!-- Barre de filtres & tri -->
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-steam-card/80 border border-steam-border rounded-2xl p-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="setPriorityFilter('all')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${priorityFilter === 'all' ? 'accent-bg text-steam-darkest' : 'bg-steam-darkest border border-steam-border text-steam-text hover:text-white'}">
+                                Tout voir
+                            </button>
+                            <button onclick="setPriorityFilter('pc')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${priorityFilter === 'pc' ? 'bg-sky-500 text-steam-darkest' : 'bg-steam-darkest border border-steam-border text-sky-300 hover:bg-sky-500/15'}">
+                                <i data-lucide="monitor" class="w-3.5 h-3.5"></i> PC (${pcGames.length}/${maxPC})
+                            </button>
+                            <button onclick="setPriorityFilter('deck')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${priorityFilter === 'deck' ? 'bg-emerald-500 text-steam-darkest' : 'bg-steam-darkest border border-steam-border text-emerald-300 hover:bg-emerald-500/15'}">
+                                <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i> Steam Deck (${deckGames.length}/${maxDeck})
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <label class="text-xs font-semibold text-steam-muted whitespace-nowrap">Trier par :</label>
+                            <select onchange="changePrioritySort(this.value)" class="bg-steam-darkest border border-steam-border rounded-xl px-3 py-1.5 text-xs font-semibold text-white accent-ring">
+                                <option value="default" ${sort === 'default' ? 'selected' : ''}>Ordre par défaut</option>
+                                <option value="remaining" ${sort === 'remaining' ? 'selected' : ''}>Distance du 100 %</option>
+                                <option value="recent" ${sort === 'recent' ? 'selected' : ''}>Dernière session</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    ${pcSection}
+                    ${deckSection}
+                </div>
+            `;
+        }
+
+        function renderBacklogView() {
+            const allBacklog = appData.games.filter(g => g.status === 'backlog');
+            const filtered = backlogFilterCat === 'all' ? allBacklog : allBacklog.filter(g => g.categoryId === backlogFilterCat);
+
+            const filterButtons = [
+                `<button onclick="setBacklogFilter('all')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${backlogFilterCat === 'all' ? 'accent-bg text-steam-darkest' : 'bg-steam-card border border-steam-border text-steam-text hover:text-white'}">Toutes (${allBacklog.length})</button>`,
+                ...appData.categories.map(c => {
+                    const count = allBacklog.filter(g => g.categoryId === c.id).length;
+                    const active = backlogFilterCat === c.id;
+                    return `<button onclick="setBacklogFilter('${c.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'accent-bg text-steam-darkest' : 'bg-steam-card border border-steam-border text-steam-text hover:text-white'}">${escapeHtml(c.name)} (${count})</button>`;
+                })
+            ].join('');
+
+            return `
+                <div class="space-y-6">
+                    <div class="flex flex-col gap-4 bg-steam-card/80 border border-steam-border rounded-2xl p-4 sm:p-5">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-white">Backlog & Rotation</h2>
+                            <p class="text-sm text-steam-muted mt-0.5">Prépare tes prochains jeux PC et Steam Deck avant de les promouvoir en priorité.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">${filterButtons}</div>
+                    </div>
+
+                    ${filtered.length === 0
+                        ? `<div class="text-center py-16 bg-steam-card/40 border border-dashed border-steam-border rounded-2xl"><p class="text-lg font-bold text-white mb-1">Aucun jeu dans cette catégorie</p><p class="text-sm text-steam-muted">Ajoute des jeux pour préparer ta prochaine rotation.</p></div>`
+                        : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">${filtered.map(g => renderGameCard(g, 'backlog')).join('')}</div>`
+                    }
+                </div>
+            `;
+        }
+
+        function renderCompletedView() {
+            const completed = appData.games.filter(g => g.status === 'completed');
+            const totalMinutes = completed.reduce((sum, g) => sum + (g.playtimeMinutes || 0), 0);
+            const totalAch = completed.reduce((sum, g) => sum + (g.noAchievements ? 0 : (g.achDone || 0)), 0);
+
+            return `
+                <div class="space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-steam-card border border-steam-gold/40 rounded-2xl p-5 flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-xl bg-steam-gold/20 text-steam-gold flex items-center justify-center"><i data-lucide="trophy" class="w-6 h-6"></i></div>
+                            <div>
+                                <p class="text-xs uppercase tracking-wider text-steam-muted font-semibold">Jeux terminés</p>
+                                <p class="text-2xl font-extrabold text-white">${completed.length}</p>
+                            </div>
+                        </div>
+                        <div class="bg-steam-card border border-steam-border rounded-2xl p-5 flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-xl bg-sky-500/20 accent-text flex items-center justify-center"><i data-lucide="clock" class="w-6 h-6"></i></div>
+                            <div>
+                                <p class="text-xs uppercase tracking-wider text-steam-muted font-semibold">Temps cumulé</p>
+                                <p class="text-2xl font-extrabold text-white">${formatPlaytime(totalMinutes)}</p>
+                            </div>
+                        </div>
+                        <div class="bg-steam-card border border-steam-border rounded-2xl p-5 flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center"><i data-lucide="star" class="w-6 h-6"></i></div>
+                            <div>
+                                <p class="text-xs uppercase tracking-wider text-steam-muted font-semibold">Succès débloqués</p>
+                                <p class="text-2xl font-extrabold text-white">${totalAch}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${completed.length === 0
+                        ? `<div class="text-center py-16 bg-steam-card/40 border border-dashed border-steam-border rounded-2xl"><p class="text-lg font-bold text-white mb-1">Le Hall of Fame est vide</p><p class="text-sm text-steam-muted">Termine ton premier jeu à 100 % pour l’exposer ici !</p></div>`
+                        : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">${completed.map(g => renderGameCard(g, 'completed')).join('')}</div>`
+                    }
+                </div>
+            `;
+        }
+
+        function renderSettingsView() {
+            const presetColors = ['#66c0f4', '#a4d007', '#f59e0b', '#f43f5e', '#a855f7', '#14b8a6'];
+
+            return `
+                <div class="max-w-3xl mx-auto space-y-6">
+                    <section class="bg-steam-card border border-steam-border rounded-2xl p-5 space-y-5">
+                        <h2 class="text-lg font-extrabold text-white border-b border-steam-border pb-3">Limites de Priorités & Apparence</h2>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="flex items-center justify-between bg-steam-darkest/50 border border-steam-border rounded-xl p-3.5">
+                                <div class="flex items-center gap-2.5">
+                                    <i data-lucide="monitor" class="w-5 h-5 text-sky-400"></i>
+                                    <div>
+                                        <p class="text-sm font-bold text-white">Max Priorités PC</p>
+                                        <p class="text-[11px] text-steam-muted">Défaut : 5</p>
+                                    </div>
+                                </div>
+                                <input type="number" min="1" max="20" value="${appData.settings.maxPriorityPC}" onchange="updateMaxPriority('pc', this.value)" class="w-16 bg-steam-card border border-steam-border rounded-lg px-2 py-1.5 text-center font-bold text-white accent-ring">
+                            </div>
+
+                            <div class="flex items-center justify-between bg-steam-darkest/50 border border-steam-border rounded-xl p-3.5">
+                                <div class="flex items-center gap-2.5">
+                                    <i data-lucide="gamepad-2" class="w-5 h-5 text-emerald-400"></i>
+                                    <div>
+                                        <p class="text-sm font-bold text-white">Max Priorités Deck</p>
+                                        <p class="text-[11px] text-steam-muted">Défaut : 5</p>
+                                    </div>
+                                </div>
+                                <input type="number" min="1" max="20" value="${appData.settings.maxPriorityDeck}" onchange="updateMaxPriority('deck', this.value)" class="w-16 bg-steam-card border border-steam-border rounded-lg px-2 py-1.5 text-center font-bold text-white accent-ring">
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-steam-border/50">
+                            <div>
+                                <p class="text-sm font-bold text-white">Couleur d'accent</p>
+                                <p class="text-xs text-steam-muted">Personnalise l'interface de SteamFocus.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${presetColors.map(c => `<button onclick="updateAccentColor('${c}')" class="w-7 h-7 rounded-full border-2 transition ${appData.settings.accentColor === c ? 'border-white scale-110' : 'border-transparent hover:scale-105'}" style="background-color:${c}" title="${c}"></button>`).join('')}
+                                <input type="color" value="${appData.settings.accentColor}" onchange="updateAccentColor(this.value)" class="w-8 h-8 rounded cursor-pointer bg-transparent border-0">
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="bg-steam-card border border-steam-border rounded-2xl p-5 space-y-4">
+                        <h2 class="text-lg font-extrabold text-white border-b border-steam-border pb-3">Catégories du Backlog</h2>
+                        <div class="flex gap-2">
+                            <input type="text" id="new-cat-name" placeholder="Nouvelle catégorie..." class="flex-1 bg-steam-darkest border border-steam-border rounded-xl px-3.5 py-2 text-sm text-white accent-ring">
+                            <button onclick="addCategory()" class="accent-bg text-steam-darkest font-bold px-4 py-2 rounded-xl text-sm">Ajouter</button>
+                        </div>
+                        <div class="space-y-2">
+                            ${appData.categories.map(c => `
+                                <div class="flex items-center justify-between bg-steam-darkest/50 border border-steam-border/60 rounded-xl px-3.5 py-2 gap-2">
+                                    <input type="text" value="${escapeHtml(c.name)}" onchange="renameCategory('${c.id}', this.value)" class="bg-transparent text-sm font-medium text-white focus:outline-none flex-1">
+                                    <button onclick="deleteCategory('${c.id}')" class="text-xs text-rose-400 hover:text-rose-300 font-semibold px-2 py-1 rounded hover:bg-rose-500/10">Supprimer</button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </section>
+
+                    <section class="bg-steam-card border border-steam-border rounded-2xl p-5 space-y-4">
+                        <h2 class="text-lg font-extrabold text-white border-b border-steam-border pb-3">Étiquettes personnalisées</h2>
+                        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                            <input type="text" id="new-tag-name" placeholder="Nom de l'étiquette..." class="flex-1 bg-steam-darkest border border-steam-border rounded-xl px-3.5 py-2 text-sm text-white accent-ring">
+                            <input type="color" id="new-tag-color" value="#66c0f4" class="w-11 h-10 rounded-xl bg-steam-darkest border border-steam-border cursor-pointer p-1">
+                            <button onclick="addTag()" class="accent-bg text-steam-darkest font-bold px-4 py-2 rounded-xl text-sm">Ajouter</button>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            ${appData.tags.map(t => `
+                                <span class="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full border" style="background-color:${t.color}22; color:${t.color}; border-color:${t.color}66">
+                                    ${escapeHtml(t.name)}
+                                    <button onclick="deleteTag('${t.id}')" class="hover:text-white transition">✕</button>
+                                </span>
+                            `).join('')}
+                        </div>
+                    </section>
+
+                    <section class="bg-steam-card border border-steam-border rounded-2xl p-5 space-y-4">
+                        <h2 class="text-lg font-extrabold text-white border-b border-steam-border pb-3">Sauvegarde & Données (JSON)</h2>
+                        <div class="flex flex-wrap gap-3">
+                            <button onclick="exportJson()" class="accent-bg text-steam-darkest font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2 shadow hover:brightness-110 transition">
+                                <i data-lucide="download" class="w-4 h-4"></i> Exporter en JSON
+                            </button>
+                            <label class="cursor-pointer bg-steam-hover hover:bg-steam-border text-white font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2 transition">
+                                <i data-lucide="upload" class="w-4 h-4"></i> Importer un JSON
+                                <input type="file" accept=".json,application/json" onchange="importJson(event)" class="hidden">
+                            </label>
+                            <button onclick="confirmReset()" class="ml-auto bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold px-4 py-2.5 rounded-xl text-sm transition">
+                                Réinitialiser
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            `;
+        }
+
+        // ============================================================
+        // ACTIONS INTERACTIVES (TEMPS INLINE, SUCCÈS, STATUTS)
+        // ============================================================
+        function toggleInlineTimeEditor(cardKey) {
+            openTimeEditorKey = cardKey;
+            render();
+            if (cardKey) {
+                setTimeout(() => {
+                    const input = document.getElementById(`inline-time-input-${cardKey}`);
+                    if (input) { input.focus(); input.select(); }
+                }, 20);
+            }
+        }
+
+        function submitInlinePlaytime(event, gameId, cardKey) {
+            event.preventDefault();
+            const input = document.getElementById(`inline-time-input-${cardKey}`);
+            if (!input) return;
+            const parsedMins = parsePlaytimeInput(input.value);
+            if (parsedMins === null) {
+                showToast('Format invalide. Ex: 18.5, 18h30 ou 45m', true);
+                return;
+            }
+            const game = appData.games.find(g => g.id === gameId);
+            if (!game) return;
+
+            const mode = event.submitter?.value || 'set';
+            if (mode === 'add') {
+                game.playtimeMinutes = Math.max(0, (game.playtimeMinutes || 0) + parsedMins);
+                showToast(`+${formatPlaytime(parsedMins)} ajoutées à ${game.title}`);
+            } else {
+                game.playtimeMinutes = parsedMins;
+                showToast(`Temps de ${game.title} mis à jour : ${formatPlaytime(parsedMins)}`);
+            }
+            game.lastPlayed = new Date().toISOString();
+            openTimeEditorKey = null;
+            saveData();
+            render();
+        }
+
+        function adjustAchievement(id, delta) {
+            const game = appData.games.find(g => g.id === id);
+            if (!game || game.noAchievements) return;
+            const total = Math.max(1, game.achTotal || 1);
+            game.achDone = Math.max(0, Math.min(total, (game.achDone || 0) + delta));
+            game.lastPlayed = new Date().toISOString();
+            saveData();
+            render();
+            if (game.achDone === total && delta > 0) showToast(`🎉 Bravo ! 100 % atteint sur ${game.title} !`);
+        }
+
+        function promoteGame(id) {
+            const game = appData.games.find(g => g.id === id);
+            if (!game) return;
+            const pCountPC = appData.games.filter(g => g.status === 'priority' && g.platforms.includes('pc')).length;
+            const pCountDeck = appData.games.filter(g => g.status === 'priority' && g.platforms.includes('deck')).length;
+            const overPC = game.platforms.includes('pc') && pCountPC >= (appData.settings.maxPriorityPC || 5);
+            const overDeck = game.platforms.includes('deck') && pCountDeck >= (appData.settings.maxPriorityDeck || 5);
+
+            if (overPC || overDeck) {
+                const target = overPC && overDeck ? 'PC et Steam Deck' : overPC ? 'PC' : 'Steam Deck';
+                openConfirmModal(
+                    'Slots prioritaires pleins',
+                    `La liste prioritaire ${target} est déjà complète. Veux-tu promouvoir « ${game.title} » quand même ?`,
+                    () => moveGameStatus(id, 'priority'),
+                    'Promouvoir'
+                );
+                return;
+            }
+            moveGameStatus(id, 'priority');
+        }
+
+        function moveGameStatus(id, newStatus) {
+            const game = appData.games.find(g => g.id === id);
+            if (!game) return;
+            game.status = newStatus;
+            saveData();
+            render();
+            const labels = { priority: 'ajouté aux Prioritaires', backlog: 'déplacé dans le Backlog', completed: 'envoyé au Hall of Fame 🏆' };
+            showToast(`${game.title} ${labels[newStatus] || ''}`);
+        }
+
+        function deleteGame(id) {
+            const game = appData.games.find(g => g.id === id);
+            if (!game) return;
+            openConfirmModal(
+                'Supprimer le jeu',
+                `Supprimer définitivement « ${game.title} » de SteamFocus ?`,
+                () => {
+                    appData.games = appData.games.filter(g => g.id !== id);
+                    saveData();
+                    render();
+                    showToast('Jeu supprimé.');
+                },
+                'Supprimer'
+            );
+        }
+
+        function setPriorityFilter(val) { priorityFilter = val; render(); }
+        function changePrioritySort(val) { appData.settings.prioritySort = val; saveData(); render(); }
+        function setBacklogFilter(catId) { backlogFilterCat = catId; render(); }
+
+        // ============================================================
+        // MODALE AJOUT / ÉDITION
+        // ============================================================
+        function openGameModal(editId = null) {
+            const modal = document.getElementById('game-modal');
+            const titleEl = document.getElementById('modal-title');
+            const catSelect = document.getElementById('game-category');
+            uploadedImageDataUrl = '';
+
+            catSelect.innerHTML = [
+                `<option value="__priority__">⚡ Prioritaire (En cours)</option>`,
+                ...appData.categories.map(c => `<option value="${c.id}">📁 ${escapeHtml(c.name)}</option>`),
+                `<option value="__completed__">🏆 Terminé (Hall of Fame)</option>`
+            ].join('');
+
+            const existing = editId ? appData.games.find(g => g.id === editId) : null;
+
+            if (existing) {
+                titleEl.textContent = 'Modifier le jeu';
+                document.getElementById('game-id').value = existing.id;
+                document.getElementById('game-title').value = existing.title;
+                document.getElementById('game-platform-pc').checked = existing.platforms.includes('pc');
+                document.getElementById('game-platform-deck').checked = existing.platforms.includes('deck');
+                catSelect.value = existing.status === 'priority' ? '__priority__' : existing.status === 'completed' ? '__completed__' : (existing.categoryId || appData.categories[0]?.id || '');
+                document.getElementById('game-no-achievements').checked = !!existing.noAchievements;
+                document.getElementById('game-ach-done').value = existing.achDone || 0;
+                document.getElementById('game-ach-total').value = existing.achTotal || 30;
+                document.getElementById('game-hours').value = Math.floor((existing.playtimeMinutes || 0) / 60);
+                document.getElementById('game-minutes').value = (existing.playtimeMinutes || 0) % 60;
+                document.getElementById('game-notes').value = existing.notes || '';
+                if (existing.image && existing.image.startsWith('data:')) {
+                    uploadedImageDataUrl = existing.image;
+                    document.getElementById('game-image-url').value = '';
+                } else {
+                    document.getElementById('game-image-url').value = existing.image || '';
+                }
+            } else {
+                titleEl.textContent = 'Ajouter un jeu';
+                document.getElementById('game-id').value = '';
+                document.getElementById('game-form').reset();
+                document.getElementById('game-platform-pc').checked = priorityFilter !== 'deck';
+                document.getElementById('game-platform-deck').checked = priorityFilter === 'deck';
+                document.getElementById('game-ach-done').value = 0;
+                document.getElementById('game-ach-total').value = 30;
+                document.getElementById('game-hours').value = 0;
+                document.getElementById('game-minutes').value = 0;
+                catSelect.value = activeTab === 'backlog' && backlogFilterCat !== 'all'
+                    ? backlogFilterCat
+                    : activeTab === 'completed' ? '__completed__' : '__priority__';
+            }
+
+            const tagsContainer = document.getElementById('modal-tags-container');
+            const selectedTags = existing ? (existing.tags || []) : [];
+            tagsContainer.innerHTML = appData.tags.map(t => {
+                const checked = selectedTags.includes(t.id) ? 'checked' : '';
+                return `
+                    <label class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border transition hover:brightness-110" style="background-color:${t.color}22; color:${t.color}; border-color:${t.color}66">
+                        <input type="checkbox" name="game-tags" value="${t.id}" ${checked} class="w-3.5 h-3.5 rounded">
+                        ${escapeHtml(t.name)}
+                    </label>
+                `;
+            }).join('') || '<span class="text-xs text-steam-muted">Aucune étiquette configurée.</span>';
+
+            toggleAchievementFields();
+            previewModalImage();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeGameModal() {
+            const modal = document.getElementById('game-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleAchievementFields() {
+            document.getElementById('achievement-fields').classList.toggle('hidden', document.getElementById('game-no-achievements').checked);
+        }
+
+        function handleLocalImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                uploadedImageDataUrl = e.target.result;
+                document.getElementById('game-image-url').value = '';
+                previewModalImage();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearModalImage() {
+            uploadedImageDataUrl = '';
+            document.getElementById('game-image-url').value = '';
+            document.getElementById('game-image-file').value = '';
+            previewModalImage();
+        }
+
+        function previewModalImage() {
+            const url = uploadedImageDataUrl || document.getElementById('game-image-url').value.trim();
+            const wrap = document.getElementById('modal-image-preview-wrap');
+            const img = document.getElementById('modal-image-preview');
+            if (url) { img.src = url; wrap.classList.remove('hidden'); }
+            else wrap.classList.add('hidden');
+        }
+
+        function saveGame(event) {
+            event.preventDefault();
+            const id = document.getElementById('game-id').value;
+            const title = document.getElementById('game-title').value.trim();
+            if (!title) return;
+
+            const platforms = [];
+            if (document.getElementById('game-platform-pc').checked) platforms.push('pc');
+            if (document.getElementById('game-platform-deck').checked) platforms.push('deck');
+            if (platforms.length === 0) {
+                showToast('Sélectionne au moins une plateforme (PC ou Steam Deck).', true);
+                return;
+            }
+
+            const catVal = document.getElementById('game-category').value;
+            let status = 'backlog';
+            let categoryId = appData.categories[0]?.id || 'cat_rotation';
+            if (catVal === '__priority__') status = 'priority';
+            else if (catVal === '__completed__') status = 'completed';
+            else categoryId = catVal;
+
+            const noAchievements = document.getElementById('game-no-achievements').checked;
+            const achTotal = Math.max(1, parseInt(document.getElementById('game-ach-total').value) || 1);
+            const achDone = Math.min(achTotal, Math.max(0, parseInt(document.getElementById('game-ach-done').value) || 0));
+            const hours = Math.max(0, parseInt(document.getElementById('game-hours').value) || 0);
+            const minutes = Math.max(0, Math.min(59, parseInt(document.getElementById('game-minutes').value) || 0));
+            const image = uploadedImageDataUrl || document.getElementById('game-image-url').value.trim();
+            const notes = document.getElementById('game-notes').value.trim();
+            const tags = Array.from(document.querySelectorAll('input[name="game-tags"]:checked')).map(el => el.value);
+
+            const gameObj = {
+                id: id || generateId('game'),
+                title,
+                status,
+                platforms,
+                categoryId,
+                image,
+                noAchievements,
+                achDone: noAchievements ? 0 : achDone,
+                achTotal: noAchievements ? 0 : achTotal,
+                playtimeMinutes: hours * 60 + minutes,
+                tags,
+                notes,
+                lastPlayed: new Date().toISOString()
+            };
+
+            if (id) {
+                const idx = appData.games.findIndex(g => g.id === id);
+                if (idx !== -1) {
+                    gameObj.lastPlayed = appData.games[idx].lastPlayed;
+                    appData.games[idx] = gameObj;
+                }
+                showToast('Jeu mis à jour.');
+            } else {
+                appData.games.unshift(gameObj);
+                showToast('Jeu ajouté !');
+            }
+
+            closeGameModal();
+            saveData();
+            render();
+        }
+
+        // ============================================================
+        // PARAMÈTRES (LIMITES, CATÉGORIES, TAGS, EXPORT/IMPORT JSON)
+        // ============================================================
+        function updateMaxPriority(platform, val) {
+            const num = Math.max(1, Math.min(20, parseInt(val) || 5));
+            if (platform === 'pc') appData.settings.maxPriorityPC = num;
+            else appData.settings.maxPriorityDeck = num;
+            saveData();
+            showToast(`Limite ${platform === 'pc' ? 'PC' : 'Steam Deck'} réglée à ${num} jeux.`);
+        }
+
+        function updateAccentColor(color) { appData.settings.accentColor = color; saveData(); render(); }
+
+        function addCategory() {
+            const input = document.getElementById('new-cat-name');
+            const name = input.value.trim();
+            if (!name) return;
+            appData.categories.push({ id: generateId('cat'), name });
+            input.value = '';
+            saveData(); render();
+            showToast('Catégorie ajoutée.');
+        }
+
+        function renameCategory(id, newName) {
+            const cat = appData.categories.find(c => c.id === id);
+            if (!cat || !newName.trim()) return;
+            cat.name = newName.trim();
+            saveData(); showToast('Catégorie renommée.');
+        }
+
+        function deleteCategory(id) {
+            if (appData.categories.length <= 1) { showToast('Garde au moins une catégorie.', true); return; }
+            appData.categories = appData.categories.filter(c => c.id !== id);
+            if (backlogFilterCat === id) backlogFilterCat = 'all';
+            saveData(); render(); showToast('Catégorie supprimée.');
+        }
+
+        function addTag() {
+            const nameInput = document.getElementById('new-tag-name');
+            const colorInput = document.getElementById('new-tag-color');
+            const name = nameInput.value.trim();
+            if (!name) return;
+            appData.tags.push({ id: generateId('tag'), name, color: colorInput.value });
+            nameInput.value = '';
+            saveData(); render(); showToast('Étiquette ajoutée.');
+        }
+
+        function deleteTag(id) {
+            appData.tags = appData.tags.filter(t => t.id !== id);
+            appData.games.forEach(g => { g.tags = (g.tags || []).filter(tid => tid !== id); });
+            saveData(); render(); showToast('Étiquette supprimée.');
+        }
+
+        function exportJson() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `steamfocus-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Sauvegarde JSON téléchargée.');
+        }
+
+        function importJson(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed.games)) throw new Error('Format invalide');
+                    appData = {
+                        settings: { ...DEFAULT_DATA.settings, ...(parsed.settings || {}) },
+                        categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : DEFAULT_DATA.categories,
+                        tags: Array.isArray(parsed.tags) ? parsed.tags : [],
+                        games: parsed.games.map(g => ({ ...g, platforms: Array.isArray(g.platforms) && g.platforms.length ? g.platforms : ['pc'] }))
+                    };
+                    saveData(); render();
+                    showToast('Données importées avec succès !');
+                } catch (err) {
+                    showToast('Fichier JSON invalide.', true);
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function confirmReset() {
+            openConfirmModal(
+                'Réinitialiser SteamFocus',
+                'Cela effacera tous tes jeux et restaurera les données de démonstration par défaut.',
+                () => {
+                    appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                    saveData(); render();
+                    showToast('Application réinitialisée.');
+                },
+                'Tout réinitialiser'
+            );
+        }
+
+        // Lancement
+        applyTheme();
+        updateNavBadges();
+        switchTab('priority');
+    </script>
+</body>
+</html>
